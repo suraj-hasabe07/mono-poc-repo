@@ -1,0 +1,17 @@
+{
+  "name": "@b2b2c/mfa-service",
+  "version": "1.0.0",
+  "description": "Multi-Factor Authentication and Multi-Device Logout Service",
+  "main": "backend/dist/index.js",
+  "scripts": {
+    "build": "cd backend && npm run build && cd ../frontend && npm run build",
+    "dev": "concurrently \"cd backend && npm run dev\" \"cd frontend && npm run dev\"",
+    "test": "cd backend && npm test && cd ../frontend && npm test",
+    "start": "cd backend && npm start"
+  },
+  "devDependencies": {
+    "@vitest/ui": "^4.0.15",
+    "vitest": "^4.0.15",
+    "concurrently": "^8.2.2"
+  }
+}

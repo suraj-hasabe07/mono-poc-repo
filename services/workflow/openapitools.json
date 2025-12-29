@@ -1,0 +1,29 @@
+{
+    "$schema": "node_modules/@openapitools/openapi-generator-cli/config.schema.json",
+    "spaces": 2,
+    "generator-cli": {
+        "version": "7.1.0",
+        "generators": {
+            "server": {
+                "generatorName": "nodejs-express-server",
+                "output": "./generated/server",
+                "glob": "**/*",
+                "additionalProperties": {
+                    "packageName": "auth-server",
+                    "packageVersion": "1.0.0",
+                    "serverPort": "3000"
+                }
+            },
+            "client": {
+                "generatorName": "typescript-axios",
+                "output": "./generated/client",
+                "glob": "**/*",
+                "additionalProperties": {
+                    "packageName": "auth-client",
+                    "packageVersion": "1.0.0",
+                    "npmName": "@sdd/auth-client"
+                }
+            }
+        }
+    }
+}

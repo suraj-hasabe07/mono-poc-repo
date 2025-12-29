@@ -1,0 +1,199 @@
+openapi: 3.0.3
+info:
+  contact:
+    email: support@example.com
+    name: SDD Auth Management
+  description: Authentication service with JWT-based role-based access control
+  title: SDD Auth Management API
+  version: 1.0.0
+servers:
+- description: Development server
+  url: http://localhost:3000
+security:
+- bearerAuth: []
+paths:
+  /login:
+    post:
+      description: Processes user credentials and returns a JWT token with role claims
+      operationId: login
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginResponse'
+          description: Authentication successful
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Bad request - invalid credentials format
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Unauthorized - invalid credentials
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Internal server error
+      summary: Authenticate user and generate JWT token
+      tags:
+      - Authentication
+      x-eov-operation-handler: controllers/AuthenticationController
+  /users:
+    get:
+      description: Protected endpoint that requires ADMIN role access
+      operationId: getUsers
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UsersResponse'
+          description: Users retrieved successfully
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Unauthorized - missing or invalid JWT token
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Forbidden - insufficient permissions (ADMIN role required)
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Internal server error
+      security:
+      - bearerAuth: []
+      summary: Get users list (ADMIN only)
+      tags:
+      - Users
+      x-eov-operation-handler: controllers/UsersController
+components:
+  schemas:
+    LoginRequest:
+      example:
+        password: password123
+        username: admin
+      properties:
+        username:
+          description: User's login username
+          example: admin
+          type: string
+        password:
+          description: User's password
+          example: password123
+          format: password
+          type: string
+      required:
+      - password
+      - username
+      type: object
+    LoginResponse:
+      example:
+        expiresIn: 3600
+        tokenType: Bearer
+        token: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+      properties:
+        token:
+          description: JWT token containing user claims and role information
+          example: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+          type: string
+        expiresIn:
+          description: Token expiration time in seconds
+          example: 3600
+          type: integer
+        tokenType:
+          description: Token type for authorization header
+          enum:
+          - Bearer
+          example: Bearer
+          type: string
+      required:
+      - expiresIn
+      - token
+      - tokenType
+      type: object
+    UsersResponse:
+      example:
+        users:
+        - role: ADMIN
+          id: user-123
+          username: admin
+        - role: ADMIN
+          id: user-123
+          username: admin
+      properties:
+        users:
+          description: List of users in the system
+          items:
+            $ref: '#/components/schemas/User'
+          type: array
+      required:
+      - users
+      type: object
+    User:
+      example:
+        role: ADMIN
+        id: user-123
+        username: admin
+      properties:
+        id:
+          description: Unique user identifier
+          example: user-123
+          type: string
+        username:
+          description: User's login name
+          example: admin
+          type: string
+        role:
+          description: User's role in the system
+          example: ADMIN
+          type: string
+      required:
+      - id
+      - role
+      - username
+      type: object
+    ErrorResponse:
+      properties:
+        error:
+          description: Error code identifier
+          example: UNAUTHORIZED
+          type: string
+        message:
+          description: Human-readable error description
+          example: Invalid credentials provided
+          type: string
+        statusCode:
+          description: HTTP status code
+          example: 401
+          type: integer
+      required:
+      - error
+      - message
+      - statusCode
+      type: object
+  securitySchemes:
+    bearerAuth:
+      bearerFormat: JWT
+      description: JWT token with role claims for authentication and authorization
+      scheme: bearer
+      type: http

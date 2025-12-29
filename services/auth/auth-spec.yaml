@@ -1,0 +1,557 @@
+openapi: 3.0.3
+info:
+  title: Auth Service API
+  description: Authentication and authorization microservice with User CRUD operations, ABAC enforcement, and user lifecycle management
+  version: 2.0.0
+  contact:
+    name: Auth Service Team
+    email: auth-team@company.com
+
+servers:
+  - url: http://localhost:3001
+    description: Development server
+  - url: https://api.company.com
+    description: Production server
+
+paths:
+  /users:
+    get:
+      summary: List all users within tenant
+      description: |
+        Retrieve a paginated list of users within the same tenant (client_id).
+        - ADMIN: Can see all users within their tenant
+        - MANAGER: Can see all users within their tenant
+        - EMPLOYEE: Can see all users within their tenant
+        ABAC enforcement ensures users only see users from their own tenant.
+      operationId: getUsers
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: page
+          in: query
+          description: Page number for pagination
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: limit
+          in: query
+          description: Number of users per page
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+        - name: status
+          in: query
+          description: Filter users by status
+          required: false
+          schema:
+            $ref: '#/components/schemas/UserStatus'
+      responses:
+        '200':
+          description: Successfully retrieved user list
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserListResponse'
+        '401':
+          description: Unauthorized - Invalid or missing JWT token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden - Insufficient permissions
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+    post:
+      summary: Create a new user
+      description: |
+        Create a new user with auto-generated ID and client_id within the same tenant.
+        Business Rules:
+        - ADMIN: Can create MANAGER and EMPLOYEE users within their tenant
+        - MANAGER: Can create EMPLOYEE users within their tenant (cannot create ADMIN)
+        - EMPLOYEE: Cannot create users
+        - New users inherit the creator's client_id (tenant)
+        - New users start in ACTIVE state
+      operationId: createUser
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateUserRequest'
+      responses:
+        '201':
+          description: User successfully created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '400':
+          description: Bad Request - Invalid input data or validation errors
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized - Invalid or missing JWT token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden - Insufficient permissions or business rule violation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict - Username already exists
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity - Business rule violation (e.g., MANAGER trying to create ADMIN)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /users/{id}:
+    get:
+      summary: Get user by ID within tenant
+      description: |
+        Retrieve a specific user by their ID within the same tenant.
+        ABAC enforcement ensures users can only access users from their own tenant.
+      operationId: getUserById
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: User ID
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Successfully retrieved user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '401':
+          description: Unauthorized - Invalid or missing JWT token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden - Insufficient permissions or different tenant
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: User not found or not in same tenant
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+    put:
+      summary: Update user within tenant
+      description: |
+        Update an existing user within the same tenant. ID and client_id are immutable.
+        Business Rules:
+        - Users can only update users within their own tenant
+        - ADMIN: Can update any user within tenant, cannot delete own account
+        - MANAGER: Can update EMPLOYEE users within tenant
+        - EMPLOYEE: Cannot update users
+        - Status transitions must follow lifecycle: ACTIVE ↔ INACTIVE → DELETED
+        - DELETED is terminal state (no transitions allowed from DELETED)
+        - Invalid state transitions return 409 or 422
+      operationId: updateUser
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: User ID
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateUserRequest'
+      responses:
+        '200':
+          description: User successfully updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '400':
+          description: Bad Request - Invalid input data, validation errors, or attempt to modify immutable fields
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized - Invalid or missing JWT token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden - Insufficient permissions, different tenant, or self-deletion attempt
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: User not found or not in same tenant
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict - Username already exists or invalid state transition
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity - Business rule violation or invalid lifecycle transition
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+    delete:
+      summary: Delete user within tenant
+      description: |
+        Delete a user by their ID within the same tenant (sets status to DELETED).
+        Business Rules:
+        - Users can only delete users within their own tenant
+        - ADMIN: Can delete any user within tenant except themselves
+        - MANAGER: Can delete EMPLOYEE users within tenant
+        - EMPLOYEE: Cannot delete users
+        - Deletion sets status to DELETED (terminal state)
+        - Cannot delete users already in DELETED state
+        - ADMIN cannot delete their own account
+      operationId: deleteUser
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: User ID
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: User successfully deleted (status set to DELETED)
+        '401':
+          description: Unauthorized - Invalid or missing JWT token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden - Insufficient permissions, different tenant, or self-deletion attempt
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: User not found or not in same tenant
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflict - User already deleted or invalid state transition
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity - Business rule violation (e.g., self-deletion)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: |
+        JWT token with role-based and attribute-based access control.
+        Token must contain: id, role, client_id for ABAC enforcement.
+        Access is controlled by both role and tenant (client_id).
+
+  schemas:
+    User:
+      type: object
+      required:
+        - id
+        - username
+        - role
+        - client_id
+        - status
+        - created_at
+        - updated_at
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Auto-generated unique identifier
+          readOnly: true
+          example: "123e4567-e89b-12d3-a456-426614174000"
+        username:
+          type: string
+          minLength: 3
+          maxLength: 50
+          pattern: '^[a-zA-Z0-9_]+$'
+          description: Unique username (alphanumeric and underscore only)
+          example: "john_doe"
+        role:
+          $ref: '#/components/schemas/UserRole'
+        client_id:
+          type: string
+          description: |
+            Tenant identifier for ABAC enforcement. Auto-assigned based on creator's tenant.
+            Users can only access other users within the same client_id (tenant).
+          readOnly: true
+          example: "tenant_abc123"
+        status:
+          $ref: '#/components/schemas/UserStatus'
+        created_at:
+          type: string
+          format: date-time
+          description: User creation timestamp
+          readOnly: true
+          example: "2023-12-10T10:30:00Z"
+        updated_at:
+          type: string
+          format: date-time
+          description: Last update timestamp
+          readOnly: true
+          example: "2023-12-10T15:45:00Z"
+
+    UserRole:
+      type: string
+      enum:
+        - ADMIN
+        - MANAGER
+        - EMPLOYEE
+      description: |
+        User role determining access permissions:
+        - ADMIN: Full access within tenant, can create MANAGER/EMPLOYEE, cannot delete self
+        - MANAGER: Can manage EMPLOYEE users within tenant, cannot create ADMIN
+        - EMPLOYEE: Read-only access within tenant
+      example: "ADMIN"
+
+    UserStatus:
+      type: string
+      enum:
+        - ACTIVE
+        - INACTIVE
+        - DELETED
+      description: |
+        User lifecycle status with state machine enforcement:
+        - ACTIVE: User is active and can perform operations
+        - INACTIVE: User is temporarily disabled
+        - DELETED: User is permanently deleted (terminal state)
+        
+        Valid transitions:
+        - ACTIVE ↔ INACTIVE (bidirectional)
+        - ACTIVE → DELETED
+        - INACTIVE → DELETED
+        - DELETED → (no transitions allowed - terminal state)
+      example: "ACTIVE"
+
+    CreateUserRequest:
+      type: object
+      required:
+        - username
+        - role
+      properties:
+        username:
+          type: string
+          minLength: 3
+          maxLength: 50
+          pattern: '^[a-zA-Z0-9_]+$'
+          description: Unique username (alphanumeric and underscore only)
+          example: "john_doe"
+        role:
+          $ref: '#/components/schemas/UserRole'
+        status:
+          type: string
+          enum:
+            - ACTIVE
+            - INACTIVE
+          description: |
+            Optional initial status. Defaults to ACTIVE if not provided.
+            Cannot create users directly in DELETED state.
+          default: ACTIVE
+      description: |
+        Create user request with business rule validation:
+        - MANAGER cannot create ADMIN users (returns 422)
+        - New users inherit creator's client_id (tenant)
+        - Status defaults to ACTIVE
+
+    UpdateUserRequest:
+      type: object
+      properties:
+        username:
+          type: string
+          minLength: 3
+          maxLength: 50
+          pattern: '^[a-zA-Z0-9_]+$'
+          description: Unique username (alphanumeric and underscore only)
+          example: "john_doe_updated"
+        role:
+          $ref: '#/components/schemas/UserRole'
+        status:
+          $ref: '#/components/schemas/UserStatus'
+      description: |
+        Update user request with lifecycle and business rule validation:
+        - ID and client_id are immutable and cannot be modified
+        - Status transitions must follow lifecycle state machine
+        - Role changes subject to business rules (MANAGER cannot promote to ADMIN)
+        - Invalid transitions return 409 or 422
+
+    UserListResponse:
+      type: object
+      required:
+        - users
+        - pagination
+      properties:
+        users:
+          type: array
+          items:
+            $ref: '#/components/schemas/User'
+          description: Array of user objects within the same tenant
+        pagination:
+          $ref: '#/components/schemas/PaginationMetadata'
+
+    PaginationMetadata:
+      type: object
+      required:
+        - total
+        - page
+        - limit
+        - totalPages
+      properties:
+        total:
+          type: integer
+          minimum: 0
+          description: Total number of users within tenant
+          example: 150
+        page:
+          type: integer
+          minimum: 1
+          description: Current page number
+          example: 1
+        limit:
+          type: integer
+          minimum: 1
+          maximum: 100
+          description: Number of users per page
+          example: 20
+        totalPages:
+          type: integer
+          minimum: 0
+          description: Total number of pages
+          example: 8
+
+    ErrorResponse:
+      type: object
+      required:
+        - error
+      properties:
+        error:
+          type: object
+          required:
+            - code
+            - message
+          properties:
+            code:
+              type: string
+              description: Error code for programmatic handling
+              enum:
+                - VALIDATION_ERROR
+                - AUTHENTICATION_ERROR
+                - AUTHORIZATION_ERROR
+                - USER_NOT_FOUND
+                - DUPLICATE_USERNAME
+                - BUSINESS_RULE_VIOLATION
+                - INVALID_STATE_TRANSITION
+                - TENANT_ACCESS_DENIED
+                - SELF_DELETION_FORBIDDEN
+                - ROLE_CREATION_FORBIDDEN
+                - GENERIC_ERROR
+              example: "BUSINESS_RULE_VIOLATION"
+            message:
+              type: string
+              description: Human-readable error description
+              example: "MANAGER users cannot create ADMIN users"
+            details:
+              type: string
+              description: Additional context or validation details
+              example: "Role escalation not permitted: MANAGER attempting to create ADMIN user"
+
+security:
+  - bearerAuth: []

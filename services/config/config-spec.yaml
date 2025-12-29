@@ -1,0 +1,39 @@
+entities:
+  BusinessObjectSchema:
+    properties:
+      id:
+        type: string
+        format: uuid
+        generated: true
+      name:
+        type: string
+        required: true
+      version:
+        type: string
+        required: true
+      schema_definition:
+        type: object
+        flexible: true
+        description: "Flexible JSON object without enforcing rigid structure"
+      created_at:
+        type: string
+        format: date-time
+        generated: true
+      updated_at:
+        type: string
+        format: date-time
+        generated: true
+      metadata:
+        type: object
+        optional: true
+    operations:
+      - create
+      - read
+      - update
+      - delete
+    storage:
+      type: postgresql
+      table: business_object_schemas
+      jsonb_columns:
+        - schema_definition
+        - metadata

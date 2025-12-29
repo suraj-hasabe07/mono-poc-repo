@@ -1,0 +1,1243 @@
+{
+  "info": {
+    "name": "User CRUD API - Complete Test Collection v2.0",
+    "description": "Comprehensive test collection for the User CRUD API with all positive, negative, security, and edge case scenarios. Updated to reflect latest API specification with Requirements 8.1-8.18.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "version": "2.0.0"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{admin_token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:3001",
+      "type": "string",
+      "description": "Base URL for the Auth Service API"
+    },
+    {
+      "key": "admin_token",
+      "value": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6ImFkbWluLXRlc3QtdXNlciIsInJvbGUiOiJBRE1JTiIsImNsaWVudF9pZCI6InRlc3QtY2xpZW50LWFkbWluIiwiaWF0IjoxNzY1NDQ2NjM2LCJleHAiOjE3NjU1MzMwMzZ9.wzgW9SbX3cYzW6QXJwshgYnES1GSKffClVM3BTNkkRA",
+      "type": "string",
+      "description": "Valid ADMIN JWT token for testing"
+    },
+    {
+      "key": "manager_token",
+      "value": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6Im1hbmFnZXItdGVzdC11c2VyIiwicm9sZSI6Ik1BTkFHRVIiLCJjbGllbnRfaWQiOiJ0ZXN0LWNsaWVudC1tYW5hZ2VyIiwiaWF0IjoxNzY1NDQ2NjM2LCJleHAiOjE3NjU1MzMwMzZ9.RlgoXuhW-dt6vdqiJhxeb076uQQvh5F1eE05eTvSAgc",
+      "type": "string",
+      "description": "Valid MANAGER JWT token for access denial testing"
+    },
+    {
+      "key": "employee_token",
+      "value": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6ImVtcGxveWVlLXRlc3QtdXNlciIsInJvbGUiOiJFTVBMT1lFRSIsImNsaWVudF9pZCI6InRlc3QtY2xpZW50LWVtcGxveWVlIiwiaWF0IjoxNzY1NDQ2NjM2LCJleHAiOjE3NjU1MzMwMzZ9.0FWRCk7G-AXzwqC5w-KRV-ijvYvv6q7hn9bjh7WRZ78",
+      "type": "string",
+      "description": "Valid EMPLOYEE JWT token for access denial testing"
+    },
+    {
+      "key": "invalid_token",
+      "value": "invalid.jwt.token.format",
+      "type": "string",
+      "description": "Invalid JWT token for authentication testing"
+    },
+    {
+      "key": "expired_token",
+      "value": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6ImV4cGlyZWQtYWRtaW4tdXNlciIsInJvbGUiOiJBRE1JTiIsImNsaWVudF9pZCI6InRlc3QtY2xpZW50LWFkbWluIiwiaWF0IjoxNzY1NDQ2NjM2LCJleHAiOjE3NjU0NDMwMzZ9.lEMxytujPtDETPfePIJCoyZcs6RpGDqC-9xjQOEGTf8",
+      "type": "string",
+      "description": "Expired JWT token for authentication testing"
+    },
+    {
+      "key": "created_user_id",
+      "value": "",
+      "type": "string",
+      "description": "ID of user created during testing"
+    },
+    {
+      "key": "duplicate_user_id",
+      "value": "",
+      "type": "string",
+      "description": "ID of user for duplicate testing"
+    }
+  ],
+  "item": [
+    {
+      "name": "0. Health Check",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/health",
+          "host": ["{{base_url}}"],
+          "path": ["health"]
+        },
+        "description": "Health check endpoint to verify service is running"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Health check returns 200', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "pm.test('Health check response format', function () {",
+              "    const response = pm.response.json();",
+              "    pm.expect(response).to.have.property('status', 'healthy');",
+              "    pm.expect(response).to.have.property('service');",
+              "    pm.expect(response).to.have.property('timestamp');",
+              "});",
+              "",
+              "pm.test('Response time is acceptable', function () {",
+              "    pm.expect(pm.response.responseTime).to.be.below(1000);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "A. Positive Scenarios",
+      "item": [
+        {
+          "name": "P-1: Create User (ADMIN) → 201",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"testuser123\",\n  \"role\": \"MANAGER\",\n  \"status\": \"ACTIVE\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/users",
+              "host": ["{{base_url}}"],
+              "path": ["users"]
+            },
+            "description": "Requirement 8.1: POST /users with ADMIN token should return 201 with created user data"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('User creation returns 201', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "pm.test('User creation response format', function () {",
+                  "    const response = pm.response.json();",
+                  "    pm.expect(response).to.have.property('id');",
+                  "    pm.expect(response).to.have.property('username', 'testuser123');",
+                  "    pm.expect(response).to.have.property('role', 'MANAGER');",
+                  "    pm.expect(response).to.have.property('client_id');",
+                  "    pm.expect(response).to.have.property('status', 'ACTIVE');",
+                  "    pm.expect(response).to.have.property('created_at');",
+                  "    pm.expect(response).to.have.property('updated_at');",
+                  "    ",
+                  "    // Validate client_id format based on role",
+                  "    pm.expect(response.client_id).to.match(/^MGR-\\d+-\\d+$/);",
+                  "    ",
+                  "    // Store user ID for subsequent tests",
+                  "    pm.collectionVariables.set('created_user_id', response.id);",
+                  "});",
+                  "",
+                  "pm.test('Response headers are correct', function () {",
+                  "    pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "P-2: Get User by ID (ADMIN) → 200",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/users/{{created_user_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["users", "{{created_user_id}}"]
+            },
+            "description": "Requirement 8.2: GET /users/{id} with ADMIN token should return 200 with user details"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Get user returns 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('Get user response format', function () {",
+                  "    const response = pm.response.json();",
+                  "    pm.expect(response).to.have.property('id', pm.collectionVariables.get('created_user_id'));",
+                  "    pm.expect(response).to.have.property('username', 'testuser123');",
+                  "    pm.expect(response).to.have.property('role', 'MANAGER');",
+                  "    pm.expect(response).to.have.property('client_id');",
+                  "    pm.expect(response).to.have.property('status', 'ACTIVE');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "P-3: List All Users (ADMIN) → 200",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/users?page=1&limit=20",
+              "host": ["{{base_url}}"],
+              "path": ["users"],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                }
+              ]
+            },
+            "description": "Requirement 8.3: GET /users with ADMIN token should return 200 with user list and pagination"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('List users returns 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('List users response format', function () {",
+                  "    const response = pm.response.json();",
+                  "    pm.expect(response).to.have.property('users');",
+                  "    pm.expect(response).to.have.property('pagination');",
+                  "    pm.expect(response.pagination).to.have.property('total');",
+                  "    pm.expect(response.pagination).to.have.property('page', 1);",
+                  "    pm.expect(response.pagination).to.have.property('limit', 20);",
+                  "    pm.expect(response.pagination).to.have.property('totalPages');",
+                  "});",
+                  "",
+                  "pm.test('Users array contains valid user objects', function () {",
+                  "    const response = pm.response.json();",
+                  "    if (response.users.length > 0) {",
+                  "        const user = response.users[0];",
+                  "        pm.expect(user).to.have.property('id');",
+                  "        pm.expect(user).to.have.property('username');",
+                  "        pm.expect(user).to.have.property('role');",
+                  "        pm.expect(user).to.have.property('client_id');",
+                  "        pm.expect(user).to.have.property('status');",
+                  "    }",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "P-4: Update User (ADMIN) → 200",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"updateduser123\",\n  \"status\": \"INACTIVE\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/users/{{created_user_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["users", "{{created_user_id}}"]
+            },
+            "description": "Requirement 8.4: PUT /users/{id} with ADMIN token should return 200 with updated user"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "// Check if created_user_id is set, if not create a user first",
+                  "const userId = pm.collectionVariables.get('created_user_id');",
+                  "if (!userId || userId === '') {",
+                  "    console.log('No user ID found, creating a user first...');",
+                  "    ",
+                  "    const createUserRequest = {",
+                  "        url: pm.variables.get('base_url') + '/users',",
+                  "        method: 'POST',",
+                  "        header: {",
+                  "            'Content-Type': 'application/json',",
+                  "            'Authorization': 'Bearer ' + pm.collectionVariables.get('admin_token')",
+                  "        },",
+                  "        body: {",
+                  "            mode: 'raw',",
+                  "            raw: JSON.stringify({",
+                  "                username: 'testuser_for_update',",
+                  "                role: 'MANAGER',",
+                  "                status: 'ACTIVE'",
+                  "            })",
+                  "        }",
+                  "    };",
+                  "    ",
+                  "    pm.sendRequest(createUserRequest, function (err, response) {",
+                  "        if (err) {",
+                  "            console.error('Failed to create user:', err);",
+                  "        } else if (response.code === 201) {",
+                  "            const user = response.json();",
+                  "            pm.collectionVariables.set('created_user_id', user.id);",
+                  "            console.log('Created user with ID:', user.id);",
+                  "        } else {",
+                  "            console.error('Failed to create user, status:', response.code);",
+                  "        }",
+                  "    });",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Update user returns 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('Update user response format', function () {",
+                  "    const response = pm.response.json();",
+                  "    pm.expect(response).to.have.property('id', pm.collectionVariables.get('created_user_id'));",
+                  "    pm.expect(response).to.have.property('username', 'updateduser123');",
+                  "    pm.expect(response).to.have.property('status', 'INACTIVE');",
+                  "    pm.expect(response).to.have.property('updated_at');",
+                  "    ",
+                  "    // Verify immutable fields are preserved (role may vary based on created user)",
+                  "    pm.expect(response).to.have.property('role');",
+                  "    pm.expect(response).to.have.property('client_id');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "P-5: Delete User (ADMIN) → 204",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/users/{{created_user_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["users", "{{created_user_id}}"]
+            },
+            "description": "Requirement 8.5: DELETE /users/{id} with ADMIN token should return 204"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Delete user returns 204', function () {",
+                  "    pm.response.to.have.status(204);",
+                  "});",
+                  "",
+                  "pm.test('Delete user has no content', function () {",
+                  "    pm.expect(pm.response.text()).to.be.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "P-5 Verification: Get Deleted User → 404",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/users/{{created_user_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["users", "{{created_user_id}}"]
+            },
+            "description": "Requirement 8.5: Subsequent GET after DELETE should return 404"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Deleted user returns 404', function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});",
+                  "",
+                  "pm.test('Deleted user error format', function () {",
+                  "    const response = pm.response.json();",
+                  "    pm.expect(response).to.have.property('error');",
+                  "    pm.expect(response.error).to.have.property('code', 'USER_NOT_FOUND');",
+                  "    pm.expect(response.error).to.have.property('message');",
+                  "    pm.expect(response.error).to.have.property('details');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "B. Negative Validation Scenarios",
+      "item": [
+        {
+          "name": "N-1: POST Missing Username → 400",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"role\": \"MANAGER\",\n  \"status\": \"ACTIVE\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/users",
+              "host": ["{{base_url}}"],
+              "path": ["users"]
+            },
+            "description": "Requirement 8.6: POST /users with missing username should return 400 with validation error"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Missing username returns 400', function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "",
+                  "pm.test('Missing username error format', function () {",
+                  "    const response = pm.response.json();",
+                  "    pm.expect(response).to.have.property('error');",
+                  "    pm.expect(response.error).to.have.property('code', 'VALIDATION_ERROR');",
+                  "    pm.expect(response.error).to.have.property('message');",
+                  "    pm.expect(response.error).to.have.property('details');",
+                  "    pm.expect(response.error.details).to.include('username');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "N-2: POST Invalid Role (CEO) → 400",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"testuser\",\n  \"role\": \"CEO\",\n  \"status\": \"ACTIVE\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/users",
+              "host": ["{{base_url}}"],
+              "path": ["users"]
+            },
+            "description": "Requirement 8.7: POST /users with invalid role should return 400 with validation error"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Invalid role returns 400', function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "",
+                  "pm.test('Invalid role error format', function () {",
+                  "    const response = pm.response.json();",
+                  "    pm.expect(response).to.have.property('error');",
+                  "    pm.expect(response.error).to.have.property('code', 'VALIDATION_ERROR');",
+                  "    pm.expect(response.error).to.have.property('message');",
+                  "    pm.expect(response.error.details).to.include('role');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "N-3: PUT Attempt to Modify ID → 400",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id\": \"new-id-123\",\n  \"username\": \"newname\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/users/12345678-1234-1234-1234-123456789012",
+              "host": ["{{base_url}}"],
+              "path": ["users", "12345678-1234-1234-1234-123456789012"]
+            },
+            "description": "Requirement 8.8: PUT /users/{id} attempting to modify ID field should return 400 with validation error"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Modify immutable field returns 400', function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "",
+                  "pm.test('Immutable field error format', function () {",
+                  "    const response = pm.response.json();",
+                  "    pm.expect(response).to.have.property('error');",
+                  "    pm.expect(response.error).to.have.property('code', 'VALIDATION_ERROR');",
+                  "    pm.expect(response.error).to.have.property('message');",
+                  "    pm.expect(response.error.details).to.include('immutable');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "C. Security and Access Control Scenarios",
+      "item": [
+        {
+          "name": "S-1: GET Users (MANAGER) → 403",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{manager_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/users",
+              "host": ["{{base_url}}"],
+              "path": ["users"]
+            },
+            "description": "Requirement 8.9: GET /users with MANAGER token should return 403 Forbidden"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('MANAGER access denied returns 403', function () {",
+                  "    pm.response.to.have.status(403);",
+                  "});",
+                  "",
+                  "pm.test('Authorization error format', function () {",
+                  "    const response = pm.response.json();",
+                  "    pm.expect(response).to.have.property('error');",
+                  "    pm.expect(response.error).to.have.property('code', 'AUTHORIZATION_ERROR');",
+                  "    pm.expect(response.error).to.have.property('message');",
+                  "    pm.expect(response.error).to.have.property('details');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "S-2: POST Users (EMPLOYEE) → 403",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{employee_token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"testuser\",\n  \"role\": \"MANAGER\",\n  \"status\": \"ACTIVE\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/users",
+              "host": ["{{base_url}}"],
+              "path": ["users"]
+            },
+            "description": "Requirement 8.10: POST /users with EMPLOYEE token should return 403 Forbidden"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('EMPLOYEE access denied returns 403', function () {",
+                  "    pm.response.to.have.status(403);",
+                  "});",
+                  "",
+                  "pm.test('Authorization error format', function () {",
+                  "    const response = pm.response.json();",
+                  "    pm.expect(response).to.have.property('error');",
+                  "    pm.expect(response.error).to.have.property('code', 'AUTHORIZATION_ERROR');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "S-3: PUT Non-existent User → 404",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"newname\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/users/00000000-0000-0000-0000-000000000000",
+              "host": ["{{base_url}}"],
+              "path": ["users", "00000000-0000-0000-0000-000000000000"]
+            },
+            "description": "Requirement 8.11: PUT /users/{id} for non-existent user should return 404 Not Found"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Non-existent user returns 404', function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});",
+                  "",
+                  "pm.test('Not found error format', function () {",
+                  "    const response = pm.response.json();",
+                  "    pm.expect(response).to.have.property('error');",
+                  "    pm.expect(response.error).to.have.property('code', 'USER_NOT_FOUND');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "S-4: GET Users Without Token → 401",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/users",
+              "host": ["{{base_url}}"],
+              "path": ["users"]
+            },
+            "description": "Requirement 8.12: GET /users without authentication token should return 401 Unauthorized"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('No authentication returns 401', function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});",
+                  "",
+                  "pm.test('Authentication error format', function () {",
+                  "    const response = pm.response.json();",
+                  "    pm.expect(response).to.have.property('error');",
+                  "    pm.expect(response.error).to.have.property('code', 'AUTHENTICATION_ERROR');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "S-5: PUT Users (MANAGER) → 403",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{manager_token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"newname\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/users/12345678-1234-1234-1234-123456789012",
+              "host": ["{{base_url}}"],
+              "path": ["users", "12345678-1234-1234-1234-123456789012"]
+            },
+            "description": "Requirement 8.13: PUT /users/{id} with MANAGER token should return 403 Forbidden"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('MANAGER update denied returns 403', function () {",
+                  "    pm.response.to.have.status(403);",
+                  "});",
+                  "",
+                  "pm.test('Authorization error format', function () {",
+                  "    const response = pm.response.json();",
+                  "    pm.expect(response).to.have.property('error');",
+                  "    pm.expect(response.error).to.have.property('code', 'AUTHORIZATION_ERROR');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "D. Edge Case Scenarios",
+      "item": [
+        {
+          "name": "Setup: Create User for Edge Case Testing",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"edgecase_user\",\n  \"role\": \"EMPLOYEE\",\n  \"status\": \"ACTIVE\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/users",
+              "host": ["{{base_url}}"],
+              "path": ["users"]
+            },
+            "description": "Create a user for edge case testing scenarios"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Setup user creation successful', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "if (pm.response.code === 201) {",
+                  "    const response = pm.response.json();",
+                  "    pm.collectionVariables.set('duplicate_user_id', response.id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "E-1: POST Duplicate Username → 409",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"edgecase_user\",\n  \"role\": \"MANAGER\",\n  \"status\": \"ACTIVE\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/users",
+              "host": ["{{base_url}}"],
+              "path": ["users"]
+            },
+            "description": "Requirement 8.14: POST /users with duplicate username should return 409 Conflict"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Duplicate username returns 409', function () {",
+                  "    pm.response.to.have.status(409);",
+                  "});",
+                  "",
+                  "pm.test('Duplicate username error format', function () {",
+                  "    const response = pm.response.json();",
+                  "    pm.expect(response).to.have.property('error');",
+                  "    pm.expect(response.error).to.have.property('code', 'DUPLICATE_USERNAME');",
+                  "    pm.expect(response.error).to.have.property('message');",
+                  "    pm.expect(response.error).to.have.property('details');",
+                  "    pm.expect(response.error.details).to.include('edgecase_user');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "E-2: GET Invalid ID Format → 400",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/users/invalid-id-format",
+              "host": ["{{base_url}}"],
+              "path": ["users", "invalid-id-format"]
+            },
+            "description": "Requirement 8.15: GET /users/{id} with invalid ID format should return 400 Bad Request"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Invalid ID format returns 400', function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "",
+                  "pm.test('Invalid ID format error format', function () {",
+                  "    const response = pm.response.json();",
+                  "    pm.expect(response).to.have.property('error');",
+                  "    pm.expect(response.error).to.have.property('code', 'VALIDATION_ERROR');",
+                  "    pm.expect(response.error).to.have.property('message');",
+                  "    pm.expect(response.error.details).to.include('ID format');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "E-3: PUT Empty Request Body → 400",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            },
+            "url": {
+              "raw": "{{base_url}}/users/{{duplicate_user_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["users", "{{duplicate_user_id}}"]
+            },
+            "description": "Requirement 8.16: PUT /users/{id} with empty request body should return 400 Bad Request or 422 Unprocessable Entity"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Empty update request returns 400 or 422', function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([400, 422]);",
+                  "});",
+                  "",
+                  "pm.test('Empty update error format', function () {",
+                  "    const response = pm.response.json();",
+                  "    pm.expect(response).to.have.property('error');",
+                  "    pm.expect(response.error).to.have.property('code');",
+                  "    pm.expect(response.error).to.have.property('message');",
+                  "    pm.expect(response.error.details).to.include('fields');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "E-4: DELETE Non-existent User → 404",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/users/99999999-9999-9999-9999-999999999999",
+              "host": ["{{base_url}}"],
+              "path": ["users", "99999999-9999-9999-9999-999999999999"]
+            },
+            "description": "Requirement 8.17: DELETE /users/{id} for non-existent user should return 404 Not Found"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Delete non-existent user returns 404', function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});",
+                  "",
+                  "pm.test('Delete non-existent user error format', function () {",
+                  "    const response = pm.response.json();",
+                  "    pm.expect(response).to.have.property('error');",
+                  "    pm.expect(response.error).to.have.property('code', 'USER_NOT_FOUND');",
+                  "    pm.expect(response.error).to.have.property('message');",
+                  "    pm.expect(response.error).to.have.property('details');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "E-5: GET Pagination Beyond Available Pages → 200",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/users?page=999&limit=20",
+              "host": ["{{base_url}}"],
+              "path": ["users"],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "999"
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                }
+              ]
+            },
+            "description": "Requirement 8.18: GET /users with pagination beyond available pages should return 200 OK with empty list or 404 as per contract"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Pagination beyond bounds returns 200 or 404', function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 404]);",
+                  "});",
+                  "",
+                  "if (pm.response.code === 200) {",
+                  "    pm.test('Empty pagination response format', function () {",
+                  "        const response = pm.response.json();",
+                  "        pm.expect(response).to.have.property('users');",
+                  "        pm.expect(response.users).to.be.an('array').that.is.empty;",
+                  "        pm.expect(response).to.have.property('pagination');",
+                  "        pm.expect(response.pagination).to.have.property('total');",
+                  "        pm.expect(response.pagination).to.have.property('page', 999);",
+                  "    });",
+                  "} else if (pm.response.code === 404) {",
+                  "    pm.test('Pagination 404 error format', function () {",
+                  "        const response = pm.response.json();",
+                  "        pm.expect(response).to.have.property('error');",
+                  "        pm.expect(response.error).to.have.property('code');",
+                  "        pm.expect(response.error).to.have.property('message');",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cleanup: Delete Edge Case User",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/users/{{duplicate_user_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["users", "{{duplicate_user_id}}"]
+            },
+            "description": "Clean up the user created for edge case testing"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Cleanup successful', function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([204, 404]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "E. Additional Authentication Tests",
+      "item": [
+        {
+          "name": "AUTH-1: Invalid Token Format → 401",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{invalid_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/users",
+              "host": ["{{base_url}}"],
+              "path": ["users"]
+            },
+            "description": "Test invalid JWT token format"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Invalid token format returns 401', function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});",
+                  "",
+                  "pm.test('Invalid token error format', function () {",
+                  "    const response = pm.response.json();",
+                  "    pm.expect(response).to.have.property('error');",
+                  "    pm.expect(response.error).to.have.property('code', 'AUTHENTICATION_ERROR');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "AUTH-2: Expired Token → 401",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{expired_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/users",
+              "host": ["{{base_url}}"],
+              "path": ["users"]
+            },
+            "description": "Test expired JWT token"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Expired token returns 401', function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});",
+                  "",
+                  "pm.test('Expired token error format', function () {",
+                  "    const response = pm.response.json();",
+                  "    pm.expect(response).to.have.property('error');",
+                  "    pm.expect(response.error).to.have.property('code', 'AUTHENTICATION_ERROR');",
+                  "    pm.expect(response.error.message).to.include('expired');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "AUTH-3: Malformed JSON → 400",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"testuser\",\n  \"role\": \"MANAGER\",\n  \"status\": \"ACTIVE\"\n  // Missing closing brace"
+            },
+            "url": {
+              "raw": "{{base_url}}/users",
+              "host": ["{{base_url}}"],
+              "path": ["users"]
+            },
+            "description": "Test malformed JSON request body"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Malformed JSON returns 400', function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "",
+                  "pm.test('Malformed JSON error format', function () {",
+                  "    const response = pm.response.json();",
+                  "    pm.expect(response).to.have.property('error');",
+                  "    pm.expect(response.error).to.have.property('code');",
+                  "    pm.expect(response.error).to.have.property('message');",
+                  "    pm.expect(response.error.message).to.include('JSON');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "exec": [
+          "// Global pre-request script",
+          "console.log('Running test: ' + pm.info.requestName);",
+          "",
+          "// Set timestamp for unique usernames if needed",
+          "pm.globals.set('timestamp', Date.now());"
+        ]
+      }
+    },
+    {
+      "listen": "test",
+      "script": {
+        "exec": [
+          "// Global test script",
+          "pm.test('Response time is acceptable', function () {",
+          "    pm.expect(pm.response.responseTime).to.be.below(5000);",
+          "});",
+          "",
+          "// Log response for debugging if test fails",
+          "if (pm.response.code >= 400) {",
+          "    console.log('Error Response:', pm.response.text());",
+          "}"
+        ]
+      }
+    }
+  ]
+}

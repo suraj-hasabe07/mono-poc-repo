@@ -1,0 +1,53 @@
+{
+    "name": "@b2b2c/config-service",
+    "version": "1.0.0",
+    "description": "Dynamic Data Schema Management system for B2B integrations",
+    "main": "dist/index.js",
+    "scripts": {
+        "build": "tsc",
+        "test": "jest",
+        "test:watch": "jest --watch",
+        "dev": "ts-node src/index.ts",
+        "start": "node dist/index.js",
+        "db:setup": "ts-node src/examples/database-setup-example.ts",
+        "db:migrate": "ts-node src/scripts/run-migrations.ts",
+        "db:test": "node -e \"require('dotenv').config(); const {Pool} = require('pg'); const pool = new Pool({host: process.env.DB_HOST, port: process.env.DB_PORT, database: process.env.DB_NAME, user: process.env.DB_USER, password: process.env.DB_PASSWORD}); pool.query('SELECT 1').then(() => {console.log('✅ Database connection successful'); pool.end();}).catch(err => {console.error('❌ Database connection failed:', err.message); process.exit(1);});\"",
+        "validate:system": "ts-node src/examples/system-validation.ts",
+        "validate:integration": "ts-node src/examples/integration-validation.ts"
+    },
+    "dependencies": {
+        "dotenv": "^17.2.3",
+        "express": "^4.18.2",
+        "js-yaml": "^4.1.0",
+        "pg": "^8.11.3",
+        "uuid": "^9.0.1"
+    },
+    "devDependencies": {
+        "@types/dotenv": "^6.1.1",
+        "@types/express": "^4.17.21",
+        "@types/jest": "^29.5.8",
+        "@types/js-yaml": "^4.0.9",
+        "@types/node": "^20.9.0",
+        "@types/pg": "^8.10.7",
+        "@types/supertest": "^6.0.3",
+        "@types/uuid": "^9.0.7",
+        "fast-check": "^3.15.0",
+        "jest": "^29.7.0",
+        "supertest": "^7.1.4",
+        "ts-jest": "^29.1.1",
+        "ts-node": "^10.9.1",
+        "typescript": "^5.2.2"
+    },
+    "jest": {
+        "preset": "ts-jest",
+        "testEnvironment": "node",
+        "testMatch": [
+            "**/__tests__/**/*.test.ts",
+            "**/*.test.ts"
+        ],
+        "collectCoverageFrom": [
+            "src/**/*.ts",
+            "!src/**/*.d.ts"
+        ]
+    }
+}

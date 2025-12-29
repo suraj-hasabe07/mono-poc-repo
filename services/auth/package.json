@@ -1,0 +1,58 @@
+{
+  "name": "@b2b2c/auth-service",
+  "version": "1.0.0",
+  "description": "Auth Service with User CRUD API - SPEC-D1 compliant implementation",
+  "main": "dist/index.js",
+  "scripts": {
+    "build": "tsc",
+    "dev": "ts-node src/index.ts",
+    "test": "vitest --run",
+    "test:watch": "vitest",
+    "test:coverage": "vitest --coverage",
+    "test:property": "vitest --run --reporter=verbose tests/property",
+    "test:unit": "vitest --run --reporter=verbose tests/unit",
+    "test:unit:watch": "vitest tests/unit",
+    "lint": "eslint src/**/*.ts",
+    "lint:fix": "eslint src/**/*.ts --fix",
+    "contract:test": "dredd auth-spec.yaml http://localhost:3000 --hookfiles=tests/dredd-hooks.js --reporter=html --output=test-results/dredd-report.html",
+    "contract:test:json": "dredd auth-spec.yaml http://localhost:3000 --hookfiles=tests/dredd-hooks.js --reporter=json --output=test-results/dredd-report.json",
+    "contract:test:all": "node tests/contract-test-runner.js all",
+    "contract:test:positive": "node tests/contract-test-runner.js positive",
+    "contract:test:negative": "node tests/contract-test-runner.js negative",
+    "contract:test:security": "node tests/contract-test-runner.js security"
+  },
+  "keywords": [
+    "auth",
+    "user-management",
+    "crud",
+    "api",
+    "typescript",
+    "property-based-testing",
+    "spec-driven-development"
+  ],
+  "author": "Auth Service Team",
+  "license": "MIT",
+  "devDependencies": {
+    "@types/express": "^4.17.21",
+    "@types/jsonwebtoken": "^9.0.5",
+    "@types/node": "^20.10.0",
+    "@types/uuid": "^9.0.7",
+    "@typescript-eslint/eslint-plugin": "^6.13.0",
+    "@typescript-eslint/parser": "^6.13.0",
+    "@vitest/coverage-v8": "^1.0.0",
+    "dredd": "^14.1.0",
+    "eslint": "^8.54.0",
+    "fast-check": "^3.15.0",
+    "ts-node": "^10.9.1",
+    "typescript": "^5.3.0",
+    "vitest": "^1.0.0"
+  },
+  "dependencies": {
+    "express": "^4.18.2",
+    "jsonwebtoken": "^9.0.2",
+    "uuid": "^9.0.1"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

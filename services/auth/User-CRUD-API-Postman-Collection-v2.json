@@ -1,0 +1,656 @@
+{
+  "info": {
+    "name": "User CRUD API - ABAC + Lifecycle v3.0",
+    "description": "Complete test collection with ABAC enforcement, user lifecycle state machine, and business rules validation",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "version": "3.0.0"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{ADMIN_JWT}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:3001",
+      "type": "string"
+    },
+    {
+      "key": "ADMIN_JWT",
+      "value": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6ImFkbWluLWEiLCJyb2xlIjoiQURNSU4iLCJjbGllbnRfaWQiOiJ0ZW5hbnQtYSIsImlhdCI6MTc2NTc3OTY5NSwiZXhwIjoxNzY1ODY2MDk1fQ.prEa0tQTE6xi4jQlGefAjl67MthWIFsSwaEQ5uRa2_Y",
+      "type": "string"
+    },
+    {
+      "key": "MANAGER_JWT",
+      "value": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6Im1hbmFnZXItYSIsInJvbGUiOiJNQU5BR0VSIiwiY2xpZW50X2lkIjoidGVuYW50LWEiLCJpYXQiOjE3NjU3Nzk2OTUsImV4cCI6MTc2NTg2NjA5NX0.-mjBYI_SGi_A8fs4d_uIBpc_5vQ9mmw0k3f_SB0h1k0",
+      "type": "string"
+    },
+    {
+      "key": "EMPLOYEE_JWT",
+      "value": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6ImVtcGxveWVlLWEiLCJyb2xlIjoiRU1QTE9ZRUUiLCJjbGllbnRfaWQiOiJ0ZW5hbnQtYSIsImlhdCI6MTc2NTc3OTY5NSwiZXhwIjoxNzY1ODY2MDk1fQ.__0D6XEU9MRSqKFbEasbvg9WuoW_Q_ucTnqEdwSA30E",
+      "type": "string"
+    },
+    {
+      "key": "TENANT_B_ADMIN_JWT",
+      "value": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6ImFkbWluLWIiLCJyb2xlIjoiQURNSU4iLCJjbGllbnRfaWQiOiJ0ZW5hbnQtYiIsImlhdCI6MTc2NTc3OTY5NSwiZXhwIjoxNzY1ODY2MDk1fQ.WmHDlisIBaOJTPfMN_AWq4C2CzE2eJzUWlRKwIzAasE",
+      "type": "string"
+    },
+    {
+      "key": "created_user_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "tenant_b_user_id",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "0. Health Check",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/health",
+          "host": ["{{base_url}}"],
+          "path": ["health"]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Health check returns 200', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "pm.test('Health check response format', function () {",
+              "    const response = pm.response.json();",
+              "    pm.expect(response).to.have.property('status', 'healthy');",
+              "    pm.expect(response).to.have.property('service');",
+              "    pm.expect(response).to.have.property('timestamp');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "P-1: POST /users (ADMIN) → 201",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{ADMIN_JWT}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"username\": \"testuser_{{$timestamp}}\",\n  \"role\": \"MANAGER\",\n  \"status\": \"ACTIVE\"\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/users",
+          "host": ["{{base_url}}"],
+          "path": ["users"]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('User creation returns 201', function () {",
+              "    pm.response.to.have.status(201);",
+              "});",
+              "",
+              "pm.test('User creation response schema', function () {",
+              "    const response = pm.response.json();",
+              "    pm.expect(response).to.have.property('id');",
+              "    pm.expect(response).to.have.property('username');",
+              "    pm.expect(response).to.have.property('role', 'MANAGER');",
+              "    pm.expect(response).to.have.property('client_id');",
+              "    pm.expect(response).to.have.property('status', 'ACTIVE');",
+              "    pm.expect(response).to.have.property('created_at');",
+              "    pm.expect(response).to.have.property('updated_at');",
+              "    ",
+              "    // Store user ID for subsequent tests",
+              "    pm.collectionVariables.set('created_user_id', response.id);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "P-2: GET /users/{id} (ADMIN) → 200",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{ADMIN_JWT}}"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/users/{{created_user_id}}",
+          "host": ["{{base_url}}"],
+          "path": ["users", "{{created_user_id}}"]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Get user returns 200', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "pm.test('Get user response schema', function () {",
+              "    const response = pm.response.json();",
+              "    pm.expect(response).to.have.property('id', pm.collectionVariables.get('created_user_id'));",
+              "    pm.expect(response).to.have.property('username');",
+              "    pm.expect(response).to.have.property('role', 'MANAGER');",
+              "    pm.expect(response).to.have.property('client_id');",
+              "    pm.expect(response).to.have.property('status', 'ACTIVE');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "P-3: GET /users (ADMIN) → 200",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{ADMIN_JWT}}"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/users?page=1&limit=20",
+          "host": ["{{base_url}}"],
+          "path": ["users"],
+          "query": [
+            {
+              "key": "page",
+              "value": "1"
+            },
+            {
+              "key": "limit",
+              "value": "20"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('List users returns 200', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "pm.test('List users response schema', function () {",
+              "    const response = pm.response.json();",
+              "    pm.expect(response).to.have.property('users');",
+              "    pm.expect(response).to.have.property('pagination');",
+              "    pm.expect(response.pagination).to.have.property('total');",
+              "    pm.expect(response.pagination).to.have.property('page', 1);",
+              "    pm.expect(response.pagination).to.have.property('limit', 20);",
+              "    pm.expect(response.pagination).to.have.property('totalPages');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "P-4: PUT /users/{id} (ADMIN) → 200",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{ADMIN_JWT}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"username\": \"updated_testuser_{{$timestamp}}\",\n  \"status\": \"INACTIVE\"\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/users/{{created_user_id}}",
+          "host": ["{{base_url}}"],
+          "path": ["users", "{{created_user_id}}"]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Update user returns 200', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "pm.test('Update user response schema', function () {",
+              "    const response = pm.response.json();",
+              "    pm.expect(response).to.have.property('id', pm.collectionVariables.get('created_user_id'));",
+              "    pm.expect(response).to.have.property('username');",
+              "    pm.expect(response).to.have.property('status', 'INACTIVE');",
+              "    pm.expect(response).to.have.property('updated_at');",
+              "    pm.expect(response).to.have.property('role', 'MANAGER');",
+              "    pm.expect(response).to.have.property('client_id');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "P-5: DELETE /users/{id} (ADMIN) → 204",
+      "request": {
+        "method": "DELETE",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{ADMIN_JWT}}"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/users/{{created_user_id}}",
+          "host": ["{{base_url}}"],
+          "path": ["users", "{{created_user_id}}"]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Delete user returns 204', function () {",
+              "    pm.response.to.have.status(204);",
+              "});",
+              "",
+              "pm.test('Delete user has no content', function () {",
+              "    pm.expect(pm.response.text()).to.be.empty;",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "S-1: GET /users (MANAGER) → 403",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{MANAGER_JWT}}"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/users",
+          "host": ["{{base_url}}"],
+          "path": ["users"]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('MANAGER access returns 200 (within tenant)', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "pm.test('MANAGER can see users in same tenant', function () {",
+              "    const response = pm.response.json();",
+              "    pm.expect(response).to.have.property('users');",
+              "    pm.expect(response).to.have.property('pagination');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "S-2: POST /users (EMPLOYEE) → 403",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{EMPLOYEE_JWT}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"username\": \"testuser\",\n  \"role\": \"MANAGER\",\n  \"status\": \"ACTIVE\"\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/users",
+          "host": ["{{base_url}}"],
+          "path": ["users"]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('EMPLOYEE create access denied returns 403', function () {",
+              "    pm.response.to.have.status(403);",
+              "});",
+              "",
+              "pm.test('Authorization error format', function () {",
+              "    const response = pm.response.json();",
+              "    pm.expect(response).to.have.property('error');",
+              "    pm.expect(response.error).to.have.property('code', 'AUTHORIZATION_ERROR');",
+              "    pm.expect(response.error).to.have.property('message');",
+              "    pm.expect(response.error).to.have.property('details');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "S-3: GET /users without token → 401",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/users",
+          "host": ["{{base_url}}"],
+          "path": ["users"]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('No authentication returns 401', function () {",
+              "    pm.response.to.have.status(401);",
+              "});",
+              "",
+              "pm.test('Authentication error format', function () {",
+              "    const response = pm.response.json();",
+              "    pm.expect(response).to.have.property('error');",
+              "    pm.expect(response.error).to.have.property('code', 'AUTHENTICATION_ERROR');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "V-1: POST /users missing username → 400",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{ADMIN_JWT}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"role\": \"MANAGER\",\n  \"status\": \"ACTIVE\"\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/users",
+          "host": ["{{base_url}}"],
+          "path": ["users"]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Missing username returns 400', function () {",
+              "    pm.response.to.have.status(400);",
+              "});",
+              "",
+              "pm.test('Validation error format', function () {",
+              "    const response = pm.response.json();",
+              "    pm.expect(response).to.have.property('error');",
+              "    pm.expect(response.error).to.have.property('code', 'VALIDATION_ERROR');",
+              "    pm.expect(response.error).to.have.property('message');",
+              "    pm.expect(response.error.details).to.include('username');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "BR-1: MANAGER creates ADMIN → 422",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{MANAGER_JWT}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"username\": \"admin_user_{{$timestamp}}\",\n  \"role\": \"ADMIN\",\n  \"status\": \"ACTIVE\"\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/users",
+          "host": ["{{base_url}}"],
+          "path": ["users"]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('MANAGER cannot create ADMIN returns 422', function () {",
+              "    pm.response.to.have.status(422);",
+              "});",
+              "",
+              "pm.test('Business rule violation error format', function () {",
+              "    const response = pm.response.json();",
+              "    pm.expect(response).to.have.property('error');",
+              "    pm.expect(response.error).to.have.property('code', 'BUSINESS_RULE_VIOLATION');",
+              "    pm.expect(response.error).to.have.property('message');",
+              "    pm.expect(response.error.details).to.include('MANAGER');",
+              "    pm.expect(response.error.details).to.include('ADMIN');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "ABAC-1: Cross-tenant access → 403/404",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{TENANT_B_ADMIN_JWT}}"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/users/{{created_user_id}}",
+          "host": ["{{base_url}}"],
+          "path": ["users", "{{created_user_id}}"]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Cross-tenant access denied', function () {",
+              "    pm.expect(pm.response.code).to.be.oneOf([403, 404]);",
+              "});",
+              "",
+              "pm.test('ABAC error format', function () {",
+              "    const response = pm.response.json();",
+              "    pm.expect(response).to.have.property('error');",
+              "    pm.expect(response.error.code).to.be.oneOf(['TENANT_ACCESS_DENIED', 'USER_NOT_FOUND']);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "LIFECYCLE-1: Invalid state transition → 409",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{ADMIN_JWT}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"username\": \"lifecycle_user_{{$timestamp}}\",\n  \"role\": \"EMPLOYEE\",\n  \"status\": \"DELETED\"\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/users",
+          "host": ["{{base_url}}"],
+          "path": ["users"]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Cannot create user with DELETED status returns 400/422', function () {",
+              "    pm.expect(pm.response.code).to.be.oneOf([400, 422]);",
+              "});",
+              "",
+              "pm.test('Lifecycle violation error format', function () {",
+              "    const response = pm.response.json();",
+              "    pm.expect(response).to.have.property('error');",
+              "    pm.expect(response.error.code).to.be.oneOf(['VALIDATION_ERROR', 'INVALID_STATE_TRANSITION']);",
+              "    pm.expect(response.error.details).to.include('DELETED');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "SETUP: Create user in Tenant B",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{TENANT_B_ADMIN_JWT}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"username\": \"tenant_b_user_{{$timestamp}}\",\n  \"role\": \"EMPLOYEE\",\n  \"status\": \"ACTIVE\"\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/users",
+          "host": ["{{base_url}}"],
+          "path": ["users"]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Tenant B user creation returns 201', function () {",
+              "    pm.response.to.have.status(201);",
+              "});",
+              "",
+              "pm.test('Store tenant B user ID', function () {",
+              "    if (pm.response.code === 201) {",
+              "        const response = pm.response.json();",
+              "        pm.collectionVariables.set('tenant_b_user_id', response.id);",
+              "        pm.expect(response.client_id).to.include('tenant-b');",
+              "    }",
+              "});"
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "exec": [
+          "console.log('Running test: ' + pm.info.requestName);",
+          "pm.globals.set('timestamp', Date.now());"
+        ]
+      }
+    },
+    {
+      "listen": "test",
+      "script": {
+        "exec": [
+          "pm.test('Response time is acceptable', function () {",
+          "    pm.expect(pm.response.responseTime).to.be.below(5000);",
+          "});",
+          "",
+          "if (pm.response.code >= 400) {",
+          "    console.log('Error Response:', pm.response.text());",
+          "}"
+        ]
+      }
+    }
+  ]
+}

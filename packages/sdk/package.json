@@ -1,0 +1,40 @@
+{
+    "name": "@b2b2c/sdk",
+    "version": "1.0.0",
+    "description": "Client SDK for B2B2C Platform services",
+    "main": "dist/index.js",
+    "types": "dist/index.d.ts",
+    "scripts": {
+        "build": "tsc",
+        "dev": "tsc --watch",
+        "test": "vitest --run",
+        "test:watch": "vitest",
+        "lint": "eslint src/**/*.ts",
+        "lint:fix": "eslint src/**/*.ts --fix"
+    },
+    "keywords": [
+        "sdk",
+        "client",
+        "api",
+        "typescript",
+        "b2b2c"
+    ],
+    "author": "B2B2C Platform Team",
+    "license": "MIT",
+    "dependencies": {
+        "@b2b2c/types": "^1.0.0",
+        "@b2b2c/utils": "^1.0.0",
+        "axios": "^1.6.0"
+    },
+    "devDependencies": {
+        "@types/node": "^20.10.0",
+        "@typescript-eslint/eslint-plugin": "^6.13.0",
+        "@typescript-eslint/parser": "^6.13.0",
+        "eslint": "^8.54.0",
+        "typescript": "^5.3.0",
+        "vitest": "^1.0.0"
+    },
+    "engines": {
+        "node": ">=18.0.0"
+    }
+}

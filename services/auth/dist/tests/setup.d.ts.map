@@ -1,0 +1,1 @@
+{"version":3,"file":"setup.d.ts","sourceRoot":"","sources":["../../tests/setup.ts"],"names":[],"mappings":"AAAA;;;GAGG;AAwCH;;GAEG;AACH,eAAO,MAAM,SAAS;IACpB;;OAEG;eACQ,MAAM,KAAG,OAAO,CAAC,IAAI,CAAC;IAGjC;;OAEG;4BACoB,MAAM,KAAQ,MAAM;IAG3C;;OAEG;yBACgB,IAAI;IAEvB;;OAEG;wBACiB,MAAM,KAAG,OAAO;IAGpC;;OAEG;gCACyB,MAAM,QAAQ,MAAM,KAAG,OAAO;CAI3D,CAAC"}
